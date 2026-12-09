@@ -45,11 +45,27 @@ async function getChatStore() {
 
 async function loadState() {
     const store = await getChatStore();
-    const value = await store.getJson({
-        namespace: STORE_NAMESPACE,
-        key: STORE_KEY,
-    });
-    return value && value.schemaVersion === 1 ? value : clone(DEFAULT_STATE);
+    try {
+        const value = await store.getJson({
+            namespace: STORE_NAMESPACE,
+            key: STORE_KEY,
+        });
+        return value && value.schemaVersion === 1 ? value : clone(DEFAULT_STATE);
+    } catch (error) {
+        // A brand-new chat has no DSS entry yet. Create it once instead of
+        // treating the expected "Not found" response as a fatal error.
+        const message = String(error?.message || error || "");
+        const isMissingEntry = /not found|entry not found|does not exist/i.test(message);
+        if (!isMissingEntry) throw error;
+
+        const initialState = clone(DEFAULT_STATE);
+        await store.setJson({
+            namespace: STORE_NAMESPACE,
+            key: STORE_KEY,
+            value: initialState,
+        });
+        return initialState;
+    }
 }
 
 async function saveState(state) {
