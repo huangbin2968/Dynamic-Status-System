@@ -45,19 +45,20 @@ async function getChatStore() {
 
 async function loadState() {
     const store = await getChatStore();
-    try {
-        const value = await store.getJson({
-            namespace: STORE_NAMESPACE,
-            key: STORE_KEY,
-        });
-        return value && value.schemaVersion === 1 ? value : clone(DEFAULT_STATE);
-    } catch (error) {
-        // A brand-new chat has no DSS entry yet. Create it once instead of
-        // treating the expected "Not found" response as a fatal error.
-        const message = String(error?.message || error || "");
-        const isMissingEntry = /not found|entry not found|does not exist/i.test(message);
-        if (!isMissingEntry) throw error;
 
+    // TauriTavern provides tryGetJson specifically for optional entries.
+    // Do not call getJson for a new chat: the missing-key rejection can
+    // surface as a backend error notification even if JavaScript catches it.
+    if (typeof store.tryGetJson !== "function") {
+        throw new Error("当前 TauriTavern 未提供 tryGetJson；请更新 DSS 宿主适配。");
+    }
+
+    const result = await store.tryGetJson({
+        namespace: STORE_NAMESPACE,
+        key: STORE_KEY,
+    });
+
+    if (!result?.found) {
         const initialState = clone(DEFAULT_STATE);
         await store.setJson({
             namespace: STORE_NAMESPACE,
@@ -66,6 +67,9 @@ async function loadState() {
         });
         return initialState;
     }
+
+    const value = result.value;
+    return value && value.schemaVersion === 1 ? value : clone(DEFAULT_STATE);
 }
 
 async function saveState(state) {
