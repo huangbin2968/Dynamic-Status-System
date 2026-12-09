@@ -1,0 +1,12 @@
+{
+  "display_name": "DSS - Dynamic Status System",
+  "loading_order": 9,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "huangbin2968",
+  "version": "0.1.0",
+  "homePage": "https://github.com/huangbin2968/Dynamic-Status-System",
+  "auto_update": true
+}
